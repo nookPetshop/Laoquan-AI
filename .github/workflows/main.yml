@@ -1,0 +1,40 @@
+name: Auto Update Lao Lottery Data
+
+on:
+  schedule:
+    # รันทุกๆ 5 นาที ช่วง 20:30 - 20:55 น. เวลาไทย (13:30 - 13:55 UTC) วันจันทร์-ศุกร์
+    - cron: '30,35,40,45,50,55 13 * * 1-5'
+    # รันปิดท้ายรอบ 21:00 น. เวลาไทย (14:00 UTC) วันจันทร์-ศุกร์
+    - cron: '0 14 * * 1-5'
+  # เพิ่มปุ่มให้กดสั่งรันทดสอบด้วยตัวเองได้ตลอดเวลาในแท็บ Actions
+  workflow_dispatch:
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    # อนุญาตให้ GitHub Actions เขียนและอัปเดตไฟล์กลับเข้า Repository ได้
+    permissions:
+      contents: write
+
+    steps:
+      - name: 1. Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 2. Trigger Webhook / API Update
+        run: |
+          echo "เริ่มต้นกระบวนการอัปเดตข้อมูล..."
+          curl -fsSL "https://script.google.com/macros/s/AKfycbwvI-RaxGGpxTocazCUnMYZTrh7EEZG0MGuFFlWR6TSnOG4GpJlpi87ialIZA2mrplr/exec"
+          echo "อัปเดตข้อมูลสำเร็จ!"
+
+      - name: 3. Commit and push updated files (ถ้ามีการสร้างหรือแก้ไขไฟล์ใน Repo)
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add .
+          # ตรวจสอบว่ามีไฟล์เปลี่ยนแปลงจริงหรือไม่ หากมีจึงทำการ Commit และ Push (Cloudflare Pages จะอัปเดตตามทันที)
+          if ! git diff --quiet || ! git diff --staged --quiet; then
+            git commit -m "Auto update data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push
+          else
+            echo "ไม่มีไฟล์ใหม่เปลี่ยนแปลงใน Repository"
+          fi
