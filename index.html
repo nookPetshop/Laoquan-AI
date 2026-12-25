@@ -1812,8 +1812,6 @@
       if (typeof lucide !== "undefined" && lucide.createIcons) { try { lucide.createIcons(); } catch (e) {} }
     }
 
-    function renderHistoryTable() {
-
       // === Security & Reliability Helpers (Production Hardening v2) ===
       function escapeHtml(val) {
         return String(val ?? '')
@@ -1858,6 +1856,7 @@
       }
       // ================================================================
 
+    function renderHistoryTable() {
       const tbody = document.getElementById('history-table-body');
       tbody.innerHTML = '';
       const q = state.historyFilter.trim();
