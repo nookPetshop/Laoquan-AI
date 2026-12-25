@@ -2324,20 +2324,26 @@
       try { updateClockAndCountdown(); } catch (e) {}
       setInterval(updateClockAndCountdown, 1000);
 
-            document.getElementById('reset-real-btn').addEventListener('click', () => {
-        state.history = JSON.parse(JSON.stringify(INITIAL_HISTORY));
-        state.historyPage = 1;
-        if (state.history[0]) {
-          const topKey = getDrawDateKey(state.history[0].date) || state.history[0].date;
-          state.lastNotifiedKey = `${topKey}_${state.history[0].six}`;
+            document.getElementById('reset-real-btn').addEventListener('click', async () => {
+        const resetBtn = document.getElementById('reset-real-btn');
+        if (resetBtn) resetBtn.disabled = true;
+        try {
+          state.history = JSON.parse(JSON.stringify(INITIAL_HISTORY));
+          state.historyPage = 1;
+          state.lastNotifiedKey = '';
+          saveState();
+          refreshEngineAndUI(false);
+
+          // ดึงผลรางวัลจริงล่าสุดจาก Cloudflare D1 ทันที ไม่ค้างอยู่ที่งวดเก่า INITIAL_HISTORY
+          if ((state.feedUrl || '').startsWith('https://')) {
+            setSyncStatusBadge('กำลังดึงผลจริงจาก D1...', true);
+            await syncFromFeed(false);
+          } else {
+            showToast(`รีเซ็ตข้อมูลเริ่มต้นแล้ว (${state.history[0]?.six || '-'})`, 'info');
+          }
+        } finally {
+          if (resetBtn) resetBtn.disabled = false;
         }
-        const statusPill = document.getElementById('draw-status-pill');
-        statusPill.textContent = 'ออกผลแล้ว (20:30 น.)';
-        statusPill.className = 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs font-medium border border-slate-700';
-        document.getElementById('formula-updated-time').textContent = 'อัปเดตล่าสุด: ผลจริง';
-        saveState();
-        refreshEngineAndUI(true);
-        showToast(`รีเซ็ตกลับเป็นผลรางวัลจริง (${state.history[0].six}) เรียบร้อย`, 'success');
       });
       const FORMULA_SHEET_GVIZ = 'https://docs.google.com/spreadsheets/d/19VxOFvdUHbQGRaWIJ4t4Pznpd3PGWPvPhpyiVK5Erro/gviz/tq?tqx=out:json&sheet=' + encodeURIComponent('คำนวนสูตรหวยลาวพัฒนา');
 
